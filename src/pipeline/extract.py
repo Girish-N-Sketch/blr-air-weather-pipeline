@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -36,6 +37,13 @@ def target_date(run_time: datetime) -> date:
     if run_time.tzinfo is None:
         raise ValueError("run_time must include a time zone")
     return run_time.astimezone(IST).date() - timedelta(days=DELAY_DAYS)
+
+
+def load_date_for(run_time: datetime, explicit: str | None = None) -> date:
+    """Use the explicit date if one was given, otherwise derive it from the run time."""
+    if explicit:
+        return date.fromisoformat(explicit)
+    return target_date(run_time)
 
 
 def ist_hours(day: date) -> list[int]:
@@ -76,7 +84,7 @@ def save(payload: dict, source: str, day: date, raw_dir: Path) -> Path:
     """Write the response to <raw_dir>/<source>/<day>.json, replacing any old file."""
     path = raw_dir / source / f"{day.isoformat()}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
+    temporary = path.with_suffix(f".{os.getpid()}.tmp")  # unique per process
     temporary.write_text(json.dumps(payload))
     temporary.replace(path)  # a crash cannot leave a half-written .json file
     return path

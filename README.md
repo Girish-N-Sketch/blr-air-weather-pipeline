@@ -2,7 +2,7 @@
 
 Daily batch pipeline: Open-Meteo APIs, Airflow, dbt, DuckDB, Docker Compose.
 
-**Status:** milestone 4 (star schema, incremental).
+**Status:** milestone 5 (Airflow in Docker Compose).
 
 ## Setup
 
@@ -79,6 +79,23 @@ An incremental run replaces only `load_date` for each location. The join in
 `int_hourly_conditions` is tested first, so a missing hour, a missing source or
 an unknown weather code stops the fact table from being written. The fact
 table's own relationship tests run after the write, as a second check.
+
+## Run with Airflow
+
+```bash
+cp .env.example .env        # then replace every change-me
+docker compose up -d --build
+```
+
+Open http://localhost:8080, sign in with the admin user from `.env`, and unpause
+`weather_air_daily`. It runs at 06:00 IST.
+
+- **Load date:** the `load_date` parameter if given; otherwise the run's IST date
+  minus 6 days. The run's time is its logical date, or `run_after` when a manual
+  run has none. The current clock is never used.
+- **One writer:** `load_raw` and `dbt_build` share the 1-slot `duckdb` pool.
+- Do not run `dbt` or the loader on your computer while a run is writing.
+- `docker compose down` stops everything and keeps the data.
 
 ## Data attribution
 

@@ -1,0 +1,3 @@
+# Send only the requirements file to the image build (this keeps .env out).
+*
+!requirements-pipeline.txt
