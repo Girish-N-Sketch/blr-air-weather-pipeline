@@ -2,7 +2,7 @@
 
 Daily batch pipeline: Open-Meteo APIs, Airflow, dbt, DuckDB, Docker Compose.
 
-**Status:** milestone 1 (extraction).
+**Status:** milestone 2 (raw load).
 
 ## Setup
 
@@ -37,6 +37,15 @@ pytest                                                       # offline tests
 
 Air quality data for this location starts on 2022-08-04; the first date with
 every variable complete is 2022-08-06 (checked with real requests, 2027-01-01).
+
+## Load the raw table
+
+```bash
+PYTHONPATH=src python -m pipeline.load_raw --date 2026-12-20  # after extracting it
+```
+
+`raw.api_responses` holds one row per location, source and IST date. Loading a
+date again replaces its rows inside one transaction.
 
 ## Data attribution
 
