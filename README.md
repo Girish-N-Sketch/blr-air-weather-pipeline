@@ -2,7 +2,7 @@
 
 Daily batch pipeline: Open-Meteo APIs, Airflow, dbt, DuckDB, Docker Compose.
 
-**Status:** milestone 6 (retries and failure handling).
+**Status:** milestone 7 (backfill).
 
 ## Setup
 
@@ -97,6 +97,37 @@ Open http://localhost:8080, sign in with the admin user from `.env`, and unpause
 - Do not run `dbt` or the loader on your computer while a run is writing.
 - `docker compose down` stops everything and keeps the data.
 
+## Backfill
+
+```bash
+docker compose exec airflow-scheduler airflow backfill create \
+  --dag-id weather_air_daily \
+  --from-date 2023-01-07T06:00:00+05:30 --to-date 2027-01-01T06:00:00+05:30 \
+  --max-active-runs 2
+```
+
+The dates are run dates. Each run loads the date 6 days earlier, so this covers
+2023-01-01 to 2026-12-26. By default only missing runs are created. To retry
+failed dates, add `--reprocess-behavior failed`.
+
+A running backfill can be paused and resumed with
+`PUT /api/v2/backfills/{id}/pause` and `/unpause`. Runs in progress finish and
+no new ones start. Stopping Docker in the middle of a backfill has not been
+tested.
+
+Measured on 2027-01-01, on one Apple Silicon Mac:
+
+| Measure | Result |
+|---|---|
+| New runs (8 of the 1,456 dates were already loaded) | 1,448, all succeeded |
+| Duration, including a pause of about 1.5 minutes | 2 h 12 min 35 s |
+| Runs that needed a second `extract` attempt (timeouts) | 22 |
+| Dates in `fact_hourly_conditions` | 1,456, none missing |
+| Rows per date | 24 for every date |
+| Fact rows | 34,944 |
+| Duplicate fact keys / duplicate raw keys | 0 / 0 |
+| Raw rows | 2,912 (1,456 per source) |
+
 ## Retries, timeouts and failures
 
 | Task | Retries | Why | Time limit |
@@ -106,7 +137,9 @@ Open http://localhost:8080, sign in with the admin user from `.env`, and unpause
 | `load_raw` | 1, after 30s | the database may be briefly locked | 5 min |
 | `dbt_build` | 0 | a failing data test fails again | 10 min |
 
-Each API request allows 5s to connect and 30s between bytes of data. In the task
+Each API request allows 5s to connect and 30s between bytes of data. The 5s also
+covers the TLS handshake, and a handshake that exceeds it is reported as
+`Read timed out. (read timeout=5)`. In the task
 log, search for `extract failed`, `WILL RETRY` or `FINAL FAILURE`. After a final
 failure, later tasks are marked `upstream_failed`. Fix the cause, then clear the
 failed task in the Airflow UI.
