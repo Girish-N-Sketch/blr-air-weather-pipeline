@@ -2,5 +2,8 @@
 address = "127.0.0.1"  # reachable from this computer only
 headless = true
 
+[client]
+toolbarMode = "minimal"  # hides the Deploy button
+
 [browser]
 gatherUsageStats = false

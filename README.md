@@ -11,7 +11,7 @@ old dates can be backfilled.
 **All values are modelled, not measured.** They do not come from a sensor or
 station in Bengaluru.
 
-![Dashboard showing the latest loaded date, its headline figures and daily trends](docs/dashboard.png)
+![Dashboard showing the latest loaded date, its headline figures and mean PM2.5 by month](docs/dashboard.png)
 
 ## Architecture
 
@@ -102,6 +102,15 @@ export COMPOSE_PROJECT_NAME=blr-second AIRFLOW_PORT=8081
 
 Then open Airflow on port 8081, and add `--server.port 8502` to the `streamlit`
 command.
+
+## What the dashboard shows
+
+- The latest loaded date and its headline figures.
+- **Monthly patterns**, with one sentence naming the highest and lowest PM2.5
+  months in the chosen dates. Only complete months are compared, so a few days
+  cannot stand in for a whole month.
+- **Daily trends**, with PM2.5 drawn as a faint daily line under a 30-day
+  rolling average. The average starts once 30 days of data exist.
 
 ## Design choices
 
@@ -240,7 +249,11 @@ Installing packages and building the image do use the network.
   pricing page is inconsistent about historical weather, so check the current
   terms before relying on it.
 
-## Data attribution
+## Licence and data attribution
+
+The code is under the [MIT licence](LICENSE). The licence does not cover the
+data, including the saved API responses in `tests/fixtures/` and the figures in
+the screenshot.
 
 Weather and air quality data by [Open-Meteo](https://open-meteo.com/), licensed
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes
