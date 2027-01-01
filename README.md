@@ -2,7 +2,7 @@
 
 Daily batch pipeline: Open-Meteo APIs, Airflow, dbt, DuckDB, Docker Compose.
 
-**Status:** milestone 2 (raw load).
+**Status:** milestone 3 (staging models and tests).
 
 ## Setup
 
@@ -46,6 +46,17 @@ PYTHONPATH=src python -m pipeline.load_raw --date 2026-12-20  # after extracting
 
 `raw.api_responses` holds one row per location, source and IST date. Loading a
 date again replaces its rows inside one transaction.
+
+## Staging models
+
+```bash
+dbt build --project-dir dbt --profiles-dir dbt
+```
+
+`stg_weather_hourly` and `stg_air_quality_hourly` turn the raw JSON into one row
+per hour. Times are converted with `timezone('Asia/Kolkata', ...)`, so results
+do not depend on the machine's or session's time zone. Tests require 24 unique
+hours per date and a converted date equal to the requested date.
 
 ## Data attribution
 

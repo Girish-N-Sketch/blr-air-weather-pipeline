@@ -1,0 +1,43 @@
+models:
+  - name: stg_weather_hourly
+    data_tests:
+      - has_24_unique_hours
+      - dates_match_request
+    columns:
+      - name: location
+        data_tests: [not_null]
+      - name: ist_date
+        data_tests: [not_null]
+      - name: ist_hour
+        data_tests: [not_null]
+      - name: observed_at_ist
+        data_tests: [not_null]
+      - name: temperature_c
+        data_tests: [not_null]
+      - name: relative_humidity_pct
+        data_tests: [not_null]
+      - name: precipitation_mm
+        data_tests: [not_null]
+      - name: wind_speed_kmh
+        data_tests: [not_null]
+      - name: weather_code
+        data_tests: [not_null]
+  - name: stg_air_quality_hourly
+    data_tests:
+      - has_24_unique_hours
+      - dates_match_request
+    columns:
+      - name: location
+        data_tests: [not_null]
+      - name: ist_date
+        data_tests: [not_null]
+      - name: ist_hour
+        data_tests: [not_null]
+      - name: observed_at_ist
+        data_tests: [not_null]
+      - name: pm2_5_ugm3
+        data_tests: [not_null]
+      - name: pm10_ugm3
+        data_tests: [not_null]
+      - name: us_aqi
+        data_tests: [not_null]
