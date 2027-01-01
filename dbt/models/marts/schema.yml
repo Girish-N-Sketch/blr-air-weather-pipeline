@@ -25,6 +25,38 @@ models:
           - not_null
           - relationships:
               arguments: {to: ref('dim_weather_code'), field: weather_code}
+  - name: mart_daily_summary
+    description: One row per location per IST calendar date.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [location_key, date_key]
+    columns:
+      - name: location_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_location'), field: location_key}
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: ist_date
+        data_tests: [not_null]
+      - name: hour_count
+        data_tests:
+          - accepted_values:
+              arguments: {values: [24], quote: false}
+      - name: temperature_mean_c
+        data_tests: [not_null]
+      - name: precipitation_total_mm
+        data_tests: [not_null]
+      - name: pm2_5_mean_ugm3
+        data_tests: [not_null]
+      - name: us_aqi_hourly_max
+        description: Highest of the hourly US AQI values. Not an official daily AQI.
+        data_tests: [not_null]
   - name: dim_date
     columns:
       - name: date_key

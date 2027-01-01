@@ -2,7 +2,7 @@
 
 Daily batch pipeline: Open-Meteo APIs, Airflow, dbt, DuckDB, Docker Compose.
 
-**Status:** milestone 7 (backfill).
+**Status:** milestone 8 (daily summary and dashboard).
 
 ## Setup
 
@@ -70,6 +70,7 @@ hours per date and a converted date equal to the requested date.
 | `stg_air_quality_hourly` | location and IST hour |
 | `int_hourly_conditions` | location and IST hour |
 | `fact_hourly_conditions` | location and IST hour |
+| `mart_daily_summary` | location and IST date |
 | `dim_date` | IST date (2023 to 2030) |
 | `dim_time` | hour of day |
 | `dim_location` | location |
@@ -143,6 +144,31 @@ covers the TLS handshake, and a handshake that exceeds it is reported as
 log, search for `extract failed`, `WILL RETRY` or `FINAL FAILURE`. After a final
 failure, later tasks are marked `upstream_failed`. Fix the cause, then clear the
 failed task in the Airflow UI.
+
+## Dashboard
+
+```bash
+streamlit run dashboard/app.py     # then open http://127.0.0.1:8501
+```
+
+The `dbt_build` task rebuilds `mart_daily_summary` and, only if every test
+passed, exports it to `data/export/daily_summary.parquet`. The dashboard reads
+that file and never opens the warehouse, so it does not block a load. Refresh the
+page to see newly loaded data. To export by hand:
+`PYTHONPATH=src python -m pipeline.export`.
+
+- **US AQI:** the summary keeps the highest hourly value of each day. It is not
+  an official daily AQI, and hourly values are never averaged.
+- **Rainfall:** each hourly value is the total of the hour before it, so a day
+  runs from 23:00 the previous day to 23:00.
+
+To check the latest day's figures against the hourly data:
+
+```sql
+SELECT avg(pm2_5_ugm3), avg(temperature_c), sum(precipitation_mm), max(us_aqi)
+FROM fact_hourly_conditions
+WHERE date_key = (SELECT max(date_key) FROM fact_hourly_conditions);
+```
 
 ## Data attribution
 

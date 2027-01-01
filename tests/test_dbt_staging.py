@@ -25,8 +25,8 @@ def make_database(db_path, weather_file):
         load_raw.replace_rows(connection, DAY, payloads)
 
 
-def dbt_build(db_path, tmp_path, time_zone, extra=()):
-    command = [str(Path(sys.executable).parent / "dbt"), "--no-use-colors", "build"]
+def dbt_build(db_path, tmp_path, time_zone, extra=(), verb="build"):
+    command = [str(Path(sys.executable).parent / "dbt"), "--no-use-colors", verb]
     command += ["--project-dir", str(ROOT / "dbt"), "--profiles-dir", str(ROOT / "dbt")]
     command += ["--target-path", str(tmp_path / "target"), "--log-path", str(tmp_path / "logs")]
     command += extra

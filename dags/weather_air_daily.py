@@ -85,6 +85,8 @@ with DAG(
         bash_command=(
             f"{DBT} build --project-dir dbt --profiles-dir dbt "
             f"""--vars '{{"load_date": "{LOAD_DATE}"}}'"""
+            # Same task and same pool slot: export only if every test passed.
+            f" && {PYTHON} -m pipeline.export"
         ),
         cwd="/opt/pipeline",
         pool="duckdb",
