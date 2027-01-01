@@ -25,10 +25,11 @@ def make_database(db_path, weather_file):
         load_raw.replace_rows(connection, DAY, payloads)
 
 
-def dbt_build(db_path, tmp_path, time_zone):
+def dbt_build(db_path, tmp_path, time_zone, extra=()):
     command = [str(Path(sys.executable).parent / "dbt"), "--no-use-colors", "build"]
     command += ["--project-dir", str(ROOT / "dbt"), "--profiles-dir", str(ROOT / "dbt")]
     command += ["--target-path", str(tmp_path / "target"), "--log-path", str(tmp_path / "logs")]
+    command += extra
     env = {**os.environ, "DUCKDB_PATH": str(db_path), "TZ": time_zone}
     return subprocess.run(command, check=False, env=env, capture_output=True, text=True)
 

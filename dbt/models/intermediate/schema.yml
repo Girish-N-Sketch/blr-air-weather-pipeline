@@ -1,0 +1,8 @@
+models:
+  - name: int_hourly_conditions
+    data_tests:
+      - both_sources_present
+      - join_keeps_row_counts
+      - unique_combination:
+          arguments:
+            columns: [location, observed_at_ist]

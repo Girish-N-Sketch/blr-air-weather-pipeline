@@ -1,0 +1,45 @@
+models:
+  - name: fact_hourly_conditions
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [location_key, date_key, time_key]
+    columns:
+      - name: location_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_location'), field: location_key}
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: time_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_time'), field: time_key}
+      - name: weather_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_weather_code'), field: weather_code}
+  - name: dim_date
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+  - name: dim_time
+    columns:
+      - name: time_key
+        data_tests: [unique, not_null]
+
+seeds:
+  - name: dim_location
+    columns:
+      - name: location_key
+        data_tests: [unique, not_null]
+  - name: dim_weather_code
+    columns:
+      - name: weather_code
+        data_tests: [unique, not_null]

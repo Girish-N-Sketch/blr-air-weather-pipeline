@@ -21,7 +21,10 @@ models:
       - name: wind_speed_kmh
         data_tests: [not_null]
       - name: weather_code
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_weather_code'), field: weather_code}
   - name: stg_air_quality_hourly
     data_tests:
       - has_24_unique_hours

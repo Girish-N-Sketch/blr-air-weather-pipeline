@@ -2,7 +2,7 @@
 
 Daily batch pipeline: Open-Meteo APIs, Airflow, dbt, DuckDB, Docker Compose.
 
-**Status:** milestone 3 (staging models and tests).
+**Status:** milestone 4 (star schema, incremental).
 
 ## Setup
 
@@ -50,13 +50,35 @@ date again replaces its rows inside one transaction.
 ## Staging models
 
 ```bash
-dbt build --project-dir dbt --profiles-dir dbt
+# after extracting and loading a date
+dbt build --project-dir dbt --profiles-dir dbt --vars '{load_date: "2026-12-20"}'
+# rebuild every loaded date (no load_date needed)
+dbt build --project-dir dbt --profiles-dir dbt --full-refresh
 ```
 
 `stg_weather_hourly` and `stg_air_quality_hourly` turn the raw JSON into one row
 per hour. Times are converted with `timezone('Asia/Kolkata', ...)`, so results
 do not depend on the machine's or session's time zone. Tests require 24 unique
 hours per date and a converted date equal to the requested date.
+
+## Star schema and table grains
+
+| Table | One row per |
+|---|---|
+| `raw.api_responses` | location, source and IST date |
+| `stg_weather_hourly` | location and IST hour |
+| `stg_air_quality_hourly` | location and IST hour |
+| `int_hourly_conditions` | location and IST hour |
+| `fact_hourly_conditions` | location and IST hour |
+| `dim_date` | IST date (2023 to 2030) |
+| `dim_time` | hour of day |
+| `dim_location` | location |
+| `dim_weather_code` | weather code |
+
+An incremental run replaces only `load_date` for each location. The join in
+`int_hourly_conditions` is tested first, so a missing hour, a missing source or
+an unknown weather code stops the fact table from being written. The fact
+table's own relationship tests run after the write, as a second check.
 
 ## Data attribution
 
