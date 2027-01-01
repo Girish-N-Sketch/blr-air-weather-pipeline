@@ -1,0 +1,20 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local data and database files (keep the empty folder)
+data/*
+!data/.gitkeep
+
+# dbt and tool output
+dbt/target/
+dbt/dbt_packages/
+logs/
+.user.yml
+
+# macOS
+.DS_Store

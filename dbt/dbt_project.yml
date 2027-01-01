@@ -1,0 +1,6 @@
+name: blr_air_weather
+version: "1.0.0"
+profile: blr_air_weather
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
