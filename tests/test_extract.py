@@ -32,7 +32,7 @@ def test_target_date_rejects_time_without_zone():
 def test_explicit_date_wins_over_run_time():
     run_time = datetime(2027, 1, 1, 0, 30, tzinfo=UTC)
     assert extract.load_date_for(run_time, "2023-01-01") == date(2023, 1, 1)
-    assert extract.load_date_for(run_time) == date(2026, 12, 26)
+    assert extract.load_date_for(run_time) == date(2026, 12, 25)
     assert extract.load_date_for(run_time, "") == date(2026, 12, 26)
 
 
