@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import logging
 import os
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -13,6 +14,8 @@ IST = ZoneInfo("Asia/Kolkata")
 LATITUDE = 12.9716
 LONGITUDE = 77.5946
 DELAY_DAYS = 6
+REQUEST_TIMEOUT = (5, 30)  # seconds to connect, then to wait for data
+log = logging.getLogger(__name__)
 
 SOURCES = {
     "weather": {
@@ -64,7 +67,7 @@ def fetch(source: str, day: date) -> dict:
         "timezone": "Asia/Kolkata",  # day boundaries are IST
         "timeformat": "unixtime",  # timestamps are unambiguous instants
     }
-    response = requests.get(config["url"], params=params, timeout=30)
+    response = requests.get(config["url"], params=params, timeout=REQUEST_TIMEOUT)
     response.raise_for_status()
     return response.json()
 
@@ -94,8 +97,14 @@ def extract(day: date, raw_dir: Path) -> list[Path]:
     """Fetch, check and save both sources for one day."""
     paths = []
     for source in SOURCES:
-        payload = fetch(source, day)
-        validate(payload, source, day)
+        url = SOURCES[source]["url"]
+        log.info("fetching source=%s date=%s url=%s", source, day, url)
+        try:
+            payload = fetch(source, day)
+            validate(payload, source, day)
+        except (requests.RequestException, ValueError, KeyError) as error:
+            log.error("extract failed: source=%s date=%s url=%s error=%r", source, day, url, error)
+            raise  # a non-zero exit tells Airflow the task failed
         paths.append(save(payload, source, day, raw_dir))
     return paths
 
@@ -105,6 +114,7 @@ def main() -> None:
     parser.add_argument("--date", type=date.fromisoformat, help="IST date, YYYY-MM-DD")
     parser.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
     args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     day = args.date or target_date(datetime.now(IST))
     for path in extract(day, args.raw_dir):
         print(f"saved {path}")

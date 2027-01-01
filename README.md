@@ -2,7 +2,7 @@
 
 Daily batch pipeline: Open-Meteo APIs, Airflow, dbt, DuckDB, Docker Compose.
 
-**Status:** milestone 5 (Airflow in Docker Compose).
+**Status:** milestone 6 (retries and failure handling).
 
 ## Setup
 
@@ -96,6 +96,20 @@ Open http://localhost:8080, sign in with the admin user from `.env`, and unpause
 - **One writer:** `load_raw` and `dbt_build` share the 1-slot `duckdb` pool.
 - Do not run `dbt` or the loader on your computer while a run is writing.
 - `docker compose down` stops everything and keeps the data.
+
+## Retries, timeouts and failures
+
+| Task | Retries | Why | Time limit |
+|---|---|---|---|
+| `resolve_load_date` | 0 | no network or database | 5 min |
+| `extract` | 3, base wait 30s, doubling | network errors are often temporary | 5 min |
+| `load_raw` | 1, after 30s | the database may be briefly locked | 5 min |
+| `dbt_build` | 0 | a failing data test fails again | 10 min |
+
+Each API request allows 5s to connect and 30s between bytes of data. In the task
+log, search for `extract failed`, `WILL RETRY` or `FINAL FAILURE`. After a final
+failure, later tasks are marked `upstream_failed`. Fix the cause, then clear the
+failed task in the Airflow UI.
 
 ## Data attribution
 

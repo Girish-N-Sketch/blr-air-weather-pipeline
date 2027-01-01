@@ -1,8 +1,10 @@
 import json
+import logging
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
+import requests
 
 from pipeline import extract
 
@@ -84,3 +86,27 @@ def test_request_asks_for_ist_day_and_unix_time(monkeypatch):
     assert sent["timezone"] == "Asia/Kolkata"
     assert sent["timeformat"] == "unixtime"
     assert sent["start_date"] == sent["end_date"] == "2026-12-20"
+
+
+def test_request_has_connect_and_read_timeouts(monkeypatch):
+    seen = {}
+
+    def fake_get(url, params, timeout):
+        seen["timeout"] = timeout
+        raise requests.ConnectTimeout("too slow")
+
+    monkeypatch.setattr(extract.requests, "get", fake_get)
+    with pytest.raises(requests.ConnectTimeout):
+        extract.fetch("weather", DAY)
+    assert seen["timeout"] == (5, 30)
+
+
+def test_failure_is_logged_and_raised(monkeypatch, tmp_path, caplog):
+    def unreachable(source, day):
+        raise requests.ConnectionError("no such host")
+
+    monkeypatch.setattr(extract, "fetch", unreachable)
+    with caplog.at_level(logging.ERROR), pytest.raises(requests.ConnectionError):
+        extract.extract(DAY, tmp_path)
+    assert "extract failed: source=weather date=2026-12-20" in caplog.text
+    assert list(tmp_path.rglob("*.json")) == []
