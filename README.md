@@ -2,7 +2,7 @@
 
 Daily batch pipeline: Open-Meteo APIs, Airflow, dbt, DuckDB, Docker Compose.
 
-**Status:** milestone 8 (daily summary and dashboard).
+**Status:** milestone 9 (continuous integration).
 
 ## Setup
 
@@ -169,6 +169,22 @@ SELECT avg(pm2_5_ugm3), avg(temperature_c), sum(precipitation_mm), max(us_aqi)
 FROM fact_hourly_conditions
 WHERE date_key = (SELECT max(date_key) FROM fact_hourly_conditions);
 ```
+
+## Continuous integration
+
+[The workflow](.github/workflows/ci.yml) runs on pushes to `main` and on pull
+requests. It needs no secrets, and the checks make no calls to Open-Meteo. The
+same checks run on your computer, with the virtual environment active:
+
+```bash
+ruff check . && ruff format --check .
+pytest                          # network connections are blocked in tests
+scripts/dbt_build_fixtures.sh   # load, dbt build and export on saved responses
+scripts/check_dag_import.sh     # needs Docker
+```
+
+Installing packages and building the image do use the network. Direct
+dependencies are pinned; the packages they depend on are not.
 
 ## Data attribution
 
